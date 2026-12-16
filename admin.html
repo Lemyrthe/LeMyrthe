@@ -5,6 +5,39 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration - LeMyrthe</title>
+  
+.stamp-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:10px;
+  margin:18px 0;
+}
+.stamp{
+  aspect-ratio:1;
+  border:1px solid #806b3c;
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  color:#aaa;
+  background:#111;
+  font-size:12px;
+  font-weight:bold;
+}
+.stamp.filled{
+  background:linear-gradient(145deg,#f3d77e,#b58a32);
+  color:#111;
+  border-color:#f3d77e;
+}
+.stamp span{
+  font-size:22px;
+  margin-bottom:4px;
+}
+.loyalty h3{
+  color:#d6b45b;
+}
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
