@@ -268,15 +268,18 @@ console.log("Réservation enregistrée :", savedReservation);
   form.reset();
   setMinimumDate();
 
- } catch(error) {
-
+catch (error) {
   console.error(error);
-  message.textContent = errorDetails;
-
-  message.textContent = "Erreur détaillée : " + error.message;
-
- } finally {
-
+  message.textContent = "Erreur : " + error.message;
+  message.style.color = "#ff4444";
+}
+finally {
+  submitButton.disabled = false;
+  submitButton.textContent = "ENVOYER MA DEMANDE";
+}
+  button.disabled = false;
+  button.textContent = "ENVOYER MA DEMANDE";
+}
   submitButton.disabled = false;
   submitButton.textContent = "ENVOYER MA DEMANDE";
 
