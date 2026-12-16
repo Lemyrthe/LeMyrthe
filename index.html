@@ -5,38 +5,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101010">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LeMyrthe">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
 <title>LeMyrthe Barber Shop</title>
 
 <style>
 *{box-sizing:border-box}
+
 body{
   margin:0;
   background:#101010;
-  color:#fff;
+  color:white;
   font-family:Arial,sans-serif;
 }
+
 header{
   text-align:center;
   padding:35px 15px;
   background:#080808;
   border-bottom:1px solid #c9a44c;
 }
+
 header h1{
   color:#d6b45b;
   letter-spacing:3px;
   margin:0 0 10px;
 }
+
 header p{color:#ccc;margin:0}
+
 section{
   max-width:550px;
   margin:25px auto;
   padding:22px;
 }
+
 h2{
   color:#d6b45b;
   text-align:center;
   margin-top:0;
 }
+
 .service{
   display:flex;
   justify-content:space-between;
@@ -46,12 +60,18 @@ h2{
   border:1px solid #725b2d;
   border-radius:8px;
 }
-.price{color:#d6b45b;font-weight:bold}
+
+.price{
+  color:#d6b45b;
+  font-weight:bold;
+}
+
 form{
   display:flex;
   flex-direction:column;
   gap:13px;
 }
+
 input,select{
   width:100%;
   padding:14px;
@@ -61,7 +81,16 @@ input,select{
   color:white;
   font-size:16px;
 }
-input:focus,select:focus{outline:1px solid #d6b45b}
+
+input:focus,select:focus{
+  outline:1px solid #d6b45b;
+}
+
+label{
+  color:#d6b45b;
+  font-size:14px;
+}
+
 button{
   padding:16px;
   background:#d6b45b;
@@ -72,13 +101,19 @@ button{
   font-size:15px;
   cursor:pointer;
 }
-button:disabled{opacity:.6;cursor:not-allowed}
+
+button:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
 #message{
   text-align:center;
   line-height:1.5;
   font-weight:bold;
   overflow-wrap:anywhere;
 }
+
 .loyalty{
   text-align:center;
   padding:22px;
@@ -87,12 +122,19 @@ button:disabled{opacity:.6;cursor:not-allowed}
   border-radius:8px;
   line-height:1.6;
 }
+
 footer{
   text-align:center;
   color:#aaa;
   padding:25px;
   border-top:1px solid #725b2d;
   font-size:13px;
+}
+
+.small{
+  color:#aaa;
+  font-size:12px;
+  line-height:1.5;
 }
 </style>
 </head>
@@ -102,12 +144,9 @@ footer{
 <header>
   <h1>LEMYRTHE</h1>
   <p>BARBER SHOP</p>
-  <p style="color:#d6b45b;margin-top:12px">Réserve ton prochain rendez-vous</p>
-<link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="LeMyrthe">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <p style="color:#d6b45b;margin-top:12px">
+    Réserve ton prochain rendez-vous
+  </p>
 </header>
 
 <section>
@@ -133,6 +172,7 @@ footer{
       type="text"
       id="name"
       placeholder="Ton nom et prénom"
+      autocomplete="name"
       required
     >
 
@@ -140,13 +180,36 @@ footer{
       type="tel"
       id="phone"
       placeholder="Ton numéro de téléphone"
+      autocomplete="tel"
       required
     >
 
+    <label for="pin">Crée ton code PIN à 4 chiffres</label>
+
+    <input
+      type="password"
+      id="pin"
+      placeholder="Exemple : 1234"
+      inputmode="numeric"
+      pattern="[0-9]{4}"
+      minlength="4"
+      maxlength="4"
+      autocomplete="new-password"
+      required
+    >
+
+    <p class="small">
+      Garde ton code PIN : il te permettra de consulter ta carte fidélité.
+    </p>
+
     <select id="service" required>
       <option value="">Choisir une prestation</option>
-      <option value="Coupe + barbe - 10 €">Coupe + barbe - 10 €</option>
-      <option value="Coupe enfant - 7 €">Coupe enfant - 7 €</option>
+      <option value="Coupe + barbe - 10 €">
+        Coupe + barbe - 10 €
+      </option>
+      <option value="Coupe enfant - 7 €">
+        Coupe enfant - 7 €
+      </option>
     </select>
 
     <label for="date">Date souhaitée</label>
@@ -166,10 +229,12 @@ footer{
 
 <section>
   <h2>Programme fidélité</h2>
+
   <div class="loyalty">
     <p style="color:#d6b45b;font-size:20px;font-weight:bold">
       10 COUPES ACHETÉES = 1 COUPE OFFERTE
     </p>
+
     <p>Merci pour ta fidélité !</p>
   </div>
 </section>
@@ -179,10 +244,11 @@ footer{
 </footer>
 
 <script>
-const SUPABASE_URL = "https://prfcprblqaxcqiyadvco.supabase.co";
+const SUPABASE_URL =
+  "https://prfcprblqaxcqiyadvco.supabase.co";
 
-// Clé publique Supabase (publishable key)
-const SUPABASE_KEY = "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
+const SUPABASE_KEY =
+  "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
 
 const form = document.getElementById("booking");
 const message = document.getElementById("message");
@@ -191,6 +257,7 @@ const dateInput = document.getElementById("date");
 
 function setMinimumDate(){
   const today = new Date();
+
   const localDate = new Date(
     today.getTime() - today.getTimezoneOffset() * 60000
   ).toISOString().slice(0,10);
@@ -209,21 +276,39 @@ form.addEventListener("submit", async function(e){
   const booking = {
     name: document.getElementById("name").value.trim(),
     phone: document.getElementById("phone").value.trim(),
+    pin: document.getElementById("pin").value.trim(),
     service: document.getElementById("service").value,
     date: dateInput.value,
     time: document.getElementById("time").value
   };
 
-  if(!booking.name || !booking.phone || !booking.service ||
-     !booking.date || !booking.time){
+  if(
+    !booking.name ||
+    !booking.phone ||
+    !booking.service ||
+    !booking.date ||
+    !booking.time
+  ){
     message.textContent = "Merci de remplir tous les champs.";
     return;
   }
 
-  const appointment = new Date(booking.date + "T" + booking.time);
+  if(!/^[0-9]{4}$/.test(booking.pin)){
+    message.textContent =
+      "Ton code PIN doit contenir exactement 4 chiffres.";
+    return;
+  }
 
-  if(isNaN(appointment.getTime()) || appointment <= new Date()){
-    message.textContent = "Choisis une date et une heure dans le futur.";
+  const appointment = new Date(
+    booking.date + "T" + booking.time
+  );
+
+  if(
+    isNaN(appointment.getTime()) ||
+    appointment <= new Date()
+  ){
+    message.textContent =
+      "Choisis une date et une heure dans le futur.";
     return;
   }
 
@@ -244,6 +329,7 @@ form.addEventListener("submit", async function(e){
         body: JSON.stringify({
           client_name: booking.name,
           phone: booking.phone,
+          customer_pin: booking.pin,
           service: booking.service,
           appointment_date: booking.date,
           appointment_time: booking.time,
@@ -254,12 +340,15 @@ form.addEventListener("submit", async function(e){
 
     if(!response.ok){
       const errorDetails = await response.text();
-      throw new Error(errorDetails || "Erreur lors de l'enregistrement.");
+      throw new Error(errorDetails || "Erreur d'enregistrement.");
     }
 
     message.style.color = "#d6b45b";
+
     message.textContent =
-      "Ta demande a bien été envoyée ! Elle sera confirmée après validation.";
+      "Ta demande a bien été envoyée ! " +
+      "Ta carte fidélité est créée. " +
+      "Elle sera confirmée après validation.";
 
     form.reset();
     setMinimumDate();
