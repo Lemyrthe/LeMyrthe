@@ -7,102 +7,71 @@
 <title>Administration - LeMyrthe</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;
-  background:#101010;
-  color:white;
-  font-family:Arial,sans-serif;
-}
-header{
-  padding:25px;
-  text-align:center;
-  border-bottom:1px solid #c9a44c;
-}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{padding:25px;text-align:center;border-bottom:1px solid #c9a44c}
 h1,h2{color:#d6b45b}
 main{max-width:650px;margin:25px auto;padding:15px}
-.card{
-  background:#1b1b1b;
-  border:1px solid #806b3c;
-  border-radius:10px;
-  padding:20px;
-  margin-bottom:18px;
-}
-input{
-  width:100%;
-  padding:14px;
-  margin:8px 0;
-  border:1px solid #806b3c;
-  border-radius:6px;
-  background:#111;
-  color:white;
-  font-size:16px;
-}
-button{
-  padding:12px;
-  border:0;
-  border-radius:6px;
-  background:#d6b45b;
-  color:#111;
-  font-weight:bold;
-  cursor:pointer;
-}
+.card{background:#1b1b1b;border:1px solid #806b3c;border-radius:10px;padding:20px;margin-bottom:18px}
+input{width:100%;padding:14px;margin:8px 0;border:1px solid #806b3c;border-radius:6px;background:#111;color:white;font-size:16px}
+button{padding:12px;border:0;border-radius:6px;background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5}
 #dashboard{display:none}
-.reservation{
-  border:1px solid #806b3c;
-  padding:15px;
-  margin:12px 0;
-  border-radius:8px;
-  overflow-wrap:anywhere;
+.reservation,.loyalty{
+  border:1px solid #806b3c;padding:15px;margin:12px 0;
+  border-radius:8px;overflow-wrap:anywhere;white-space:normal
 }
-.actions{display:flex;gap:8px;margin-top:12px}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .actions button{flex:1}
 .accept{background:#3a9d65;color:white}
 .refuse{background:#b83d3d;color:white}
+.complete{background:#d6b45b;color:#111}
 .muted{color:#aaa}
+.gold{color:#d6b45b}
 </style>
 </head>
 <body>
 
 <header>
-  <h1>LEMYRTHE</h1>
-  <p>ESPACE ADMINISTRATION</p>
+<h1>LEMYRTHE</h1>
+<p>ESPACE ADMINISTRATION</p>
 </header>
 
 <main>
 
 <div class="card" id="login">
-  <h2>Connexion administrateur</h2>
-
-  <input type="email" id="email" placeholder="Adresse e-mail">
-  <input type="password" id="password" placeholder="Mot de passe">
-
-  <button id="loginButton" onclick="loginAdmin()">
-    SE CONNECTER
-  </button>
-
-  <p id="loginMessage"></p>
+<h2>Connexion administrateur</h2>
+<input type="email" id="email" placeholder="Adresse e-mail">
+<input type="password" id="password" placeholder="Mot de passe">
+<button id="loginButton" onclick="loginAdmin()">SE CONNECTER</button>
+<p id="loginMessage"></p>
 </div>
 
 <div id="dashboard">
-  <div class="card">
-    <h2>Tableau de bord</h2>
-    <p id="adminEmail"></p>
-    <button onclick="logoutAdmin()">DÉCONNEXION</button>
-    <button onclick="loadReservations()">ACTUALISER</button>
-  </div>
 
-  <div class="card">
-    <h2>Réservations</h2>
-    <p id="reservationMessage" class="muted"></p>
-    <div id="reservations"></div>
-  </div>
+<div class="card">
+<h2>Tableau de bord</h2>
+<p id="adminEmail"></p>
+<button onclick="logoutAdmin()">DÉCONNEXION</button>
+<button onclick="refreshAll()">ACTUALISER</button>
 </div>
 
+<div class="card">
+<h2>Réservations</h2>
+<p id="reservationMessage" class="muted"></p>
+<div id="reservations"></div>
+</div>
+
+<div class="card">
+<h2>Cartes de fidélité</h2>
+<p class="muted">10 prestations terminées = 1 coupe offerte.</p>
+<p id="loyaltyMessage" class="muted"></p>
+<div id="loyaltyCards"></div>
+</div>
+
+</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 const SUPABASE_URL = "https://prfcprblqaxcqiyadvco.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
@@ -115,37 +84,30 @@ const supabaseClient = window.supabase.createClient(
 async function loginAdmin(){
   const button = document.getElementById("loginButton");
   const message = document.getElementById("loginMessage");
-
   button.disabled = true;
   message.textContent = "Connexion en cours...";
 
   try {
     const {data,error} = await supabaseClient.auth.signInWithPassword({
-      email: document.getElementById("email").value.trim(),
-      password: document.getElementById("password").value
+      email:document.getElementById("email").value.trim(),
+      password:document.getElementById("password").value
     });
-
     if(error) throw error;
 
-    const {data: admin,error: adminError} = await supabaseClient
+    const {data:admin,error:adminError} = await supabaseClient
       .from("admins")
       .select("user_id")
       .eq("user_id",data.user.id)
       .maybeSingle();
 
     if(adminError) throw adminError;
-
     if(!admin){
       await supabaseClient.auth.signOut();
       throw new Error("Ce compte n'est pas administrateur.");
     }
 
-    document.getElementById("login").style.display = "none";
-    document.getElementById("dashboard").style.display = "block";
-    document.getElementById("adminEmail").textContent =
-      "Connecté : " + data.user.email;
-
-    await loadReservations();
+    showDashboard(data.user.email);
+    await refreshAll();
 
   } catch(error) {
     message.textContent = "Erreur : " + error.message;
@@ -154,15 +116,25 @@ async function loginAdmin(){
   }
 }
 
+function showDashboard(email){
+  document.getElementById("login").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  document.getElementById("adminEmail").textContent = "Connecté : " + email;
+}
+
 async function logoutAdmin(){
   await supabaseClient.auth.signOut();
   location.reload();
 }
 
+async function refreshAll(){
+  await loadReservations();
+  await loadLoyaltyCards();
+}
+
 async function loadReservations(){
   const container = document.getElementById("reservations");
   const message = document.getElementById("reservationMessage");
-
   container.innerHTML = "";
   message.textContent = "Chargement...";
 
@@ -188,6 +160,7 @@ async function loadReservations(){
     card.className = "reservation";
 
     const details = document.createElement("div");
+    details.style.whiteSpace = "pre-line";
     details.textContent =
       "Client : " + item.client_name +
       "\nTéléphone : " + item.phone +
@@ -195,25 +168,35 @@ async function loadReservations(){
       "\nDate : " + item.appointment_date +
       "\nHeure : " + item.appointment_time +
       "\nStatut : " + item.status;
-    details.style.whiteSpace = "pre-line";
 
     card.appendChild(details);
 
-    if(item.status === "En attente"){
+    if(item.status === "En attente" || item.status === "Confirmée"){
       const actions = document.createElement("div");
       actions.className = "actions";
 
-      const accept = document.createElement("button");
-      accept.className = "accept";
-      accept.textContent = "ACCEPTER";
-      accept.onclick = () => updateStatus(item.id,"Confirmée");
+      if(item.status === "En attente"){
+        const accept = document.createElement("button");
+        accept.className = "accept";
+        accept.textContent = "ACCEPTER";
+        accept.onclick = () => updateStatus(item.id,"Confirmée");
+        actions.appendChild(accept);
 
-      const refuse = document.createElement("button");
-      refuse.className = "refuse";
-      refuse.textContent = "REFUSER";
-      refuse.onclick = () => updateStatus(item.id,"Refusée");
+        const refuse = document.createElement("button");
+        refuse.className = "refuse";
+        refuse.textContent = "REFUSER";
+        refuse.onclick = () => updateStatus(item.id,"Refusée");
+        actions.appendChild(refuse);
+      }
 
-      actions.append(accept,refuse);
+      if(item.status === "Confirmée"){
+        const complete = document.createElement("button");
+        complete.className = "complete";
+        complete.textContent = "TERMINÉE";
+        complete.onclick = () => updateStatus(item.id,"Terminée");
+        actions.appendChild(complete);
+      }
+
       card.appendChild(actions);
     }
 
@@ -222,7 +205,11 @@ async function loadReservations(){
 }
 
 async function updateStatus(id,status){
-  if(!confirm("Confirmer cette action ?")) return;
+  let question = "Confirmer cette action ?";
+  if(status === "Terminée"){
+    question = "Confirmer que la prestation est terminée ? Une coupe sera ajoutée à la fidélité.";
+  }
+  if(!confirm(question)) return;
 
   const {error} = await supabaseClient
     .from("reservations")
@@ -234,30 +221,76 @@ async function updateStatus(id,status){
     return;
   }
 
-  await loadReservations();
+  alert("Statut mis à jour !");
+  await refreshAll();
 }
 
-supabaseClient.auth.getSession().then(async ({data}) => {
-  if(data.session){
-    const user = data.session.user;
+async function loadLoyaltyCards(){
+  const container = document.getElementById("loyaltyCards");
+  const message = document.getElementById("loyaltyMessage");
+  container.innerHTML = "";
+  message.textContent = "Chargement...";
 
-    const {data: admin} = await supabaseClient
-      .from("admins")
-      .select("user_id")
-      .eq("user_id",user.id)
-      .maybeSingle();
+  const {data,error} = await supabaseClient
+    .from("loyalty_cards")
+    .select("*")
+    .order("updated_at",{ascending:false});
 
-    if(admin){
-      document.getElementById("login").style.display = "none";
-      document.getElementById("dashboard").style.display = "block";
-      document.getElementById("adminEmail").textContent =
-        "Connecté : " + user.email;
-      await loadReservations();
-    }
+  if(error){
+    message.textContent = "Erreur : " + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    message.textContent = "Aucune carte de fidélité pour le moment.";
+    return;
+  }
+
+  message.textContent = data.length + " carte(s) de fidélité";
+
+  data.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "loyalty";
+
+    const name = document.createElement("h3");
+    name.className = "gold";
+    name.textContent = item.client_name;
+
+    const phone = document.createElement("p");
+    phone.textContent = "Téléphone : " + item.phone;
+
+    const cuts = document.createElement("p");
+    cuts.textContent = "Coupes effectuées : " + item.completed_cuts + " / 10";
+
+    const free = document.createElement("p");
+    free.textContent = "Coupes offertes disponibles : " + item.free_cuts_available;
+
+    card.append(name,phone,cuts,free);
+    container.appendChild(card);
+  });
+}
+
+supabaseClient.auth.getSession().then(async ({data,error}) => {
+  if(error || !data.session) return;
+
+  const user = data.session.user;
+  const {data:admin,error:adminError} = await supabaseClient
+    .from("admins")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(adminError){
+    alert("Erreur de vérification : " + adminError.message);
+    return;
+  }
+
+  if(admin){
+    showDashboard(user.email);
+    await refreshAll();
   }
 });
 </script>
 
 </body>
 </html>
-
