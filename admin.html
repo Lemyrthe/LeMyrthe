@@ -114,13 +114,73 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-async function loginAdmin(){
-  const button = document.getElementById("loginButton");
-  const message = document.getElementById("loginMessage");
-  button.disabled = true;
-  message.textContent = "Connexion en cours...";
 
-  try {
+async function loadLoyaltyCards(){
+  const container = document.getElementById("loyaltyCards");
+  const message = document.getElementById("loyaltyMessage");
+
+  container.innerHTML = "";
+  message.textContent = "Chargement...";
+
+  const {data,error} = await supabaseClient
+    .from("loyalty_cards")
+    .select("*")
+    .order("updated_at",{ascending:false});
+
+  if(error){
+    message.textContent = "Erreur : " + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    message.textContent = "Aucune carte de fidélité pour le moment.";
+    return;
+  }
+
+  message.textContent = data.length + " carte(s) de fidélité";
+
+  data.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "loyalty";
+
+    const name = document.createElement("h3");
+    name.textContent = item.client_name || item.customer_name || "Client";
+
+    const phone = document.createElement("p");
+    phone.textContent = "Téléphone : " + item.phone;
+
+    const count = Number(item.completed_cuts) || 0;
+    const free = Number(item.free_cuts_available) || 0;
+
+    const progress = document.createElement("p");
+    progress.textContent = "Progression : " + count + " / 10 coupes";
+
+    const grid = document.createElement("div");
+    grid.className = "stamp-grid";
+
+    for(let i = 1; i <= 10; i++){
+      const stamp = document.createElement("div");
+      stamp.className = "stamp" + (i <= count ? " filled" : "");
+
+      const symbol = document.createElement("span");
+      symbol.textContent = i <= count ? "✂️" : "○";
+
+      const number = document.createElement("small");
+      number.textContent = i + "/10";
+
+      stamp.append(symbol,number);
+      grid.appendChild(stamp);
+    }
+
+    const reward = document.createElement("p");
+    reward.className = "gold";
+    reward.textContent = "🎁 Coupes offertes disponibles : " + free;
+
+    card.append(name,phone,progress,grid,reward);
+    container.appendChild(card);
+  });
+}
+
     const {data,error} = await supabaseClient.auth.signInWithPassword({
       email:document.getElementById("email").value.trim(),
       password:document.getElementById("password").value
