@@ -265,8 +265,7 @@ form.addEventListener("submit", async function(e){
   console.error(error);
   message.textContent = errorDetails;
 
-  message.textContent =
-   "Impossible d'envoyer ta réservation. Vérifie ta connexion et réessaie.";
+  message.textContent = "Erreur détaillée : " + error.message;
 
  } finally {
 
