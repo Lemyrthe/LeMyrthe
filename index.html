@@ -8,133 +8,54 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LeMyrthe">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-
 <title>LeMyrthe Barber Shop</title>
 
 <style>
 *{box-sizing:border-box}
-
 body{
-  margin:0;
-  background:#101010;
-  color:white;
+  margin:0;background:#101010;color:white;
   font-family:Arial,sans-serif;
 }
-
 header{
-  text-align:center;
-  padding:35px 15px;
-  background:#080808;
-  border-bottom:1px solid #c9a44c;
+  text-align:center;padding:35px 15px;
+  background:#080808;border-bottom:1px solid #c9a44c;
 }
-
-header h1{
-  color:#d6b45b;
-  letter-spacing:3px;
-  margin:0 0 10px;
-}
-
+header h1{color:#d6b45b;letter-spacing:3px;margin:0 0 10px}
 header p{color:#ccc;margin:0}
-
-section{
-  max-width:550px;
-  margin:25px auto;
-  padding:22px;
-}
-
-h2{
-  color:#d6b45b;
-  text-align:center;
-  margin-top:0;
-}
-
+section{max-width:550px;margin:25px auto;padding:22px}
+h2{color:#d6b45b;text-align:center;margin-top:0}
 .service{
-  display:flex;
-  justify-content:space-between;
-  padding:15px;
-  margin:10px 0;
-  background:#1b1b1b;
-  border:1px solid #725b2d;
-  border-radius:8px;
+  display:flex;justify-content:space-between;
+  padding:15px;margin:10px 0;background:#1b1b1b;
+  border:1px solid #725b2d;border-radius:8px;
 }
-
-.price{
-  color:#d6b45b;
-  font-weight:bold;
-}
-
-form{
-  display:flex;
-  flex-direction:column;
-  gap:13px;
-}
-
+.price{color:#d6b45b;font-weight:bold}
+form{display:flex;flex-direction:column;gap:13px}
 input,select{
-  width:100%;
-  padding:14px;
-  background:#1b1b1b;
-  border:1px solid #806b3c;
-  border-radius:7px;
-  color:white;
-  font-size:16px;
+  width:100%;padding:14px;background:#1b1b1b;
+  border:1px solid #806b3c;border-radius:7px;
+  color:white;font-size:16px;
 }
-
-input:focus,select:focus{
-  outline:1px solid #d6b45b;
-}
-
-label{
-  color:#d6b45b;
-  font-size:14px;
-}
-
+input:focus,select:focus{outline:1px solid #d6b45b}
+label{color:#d6b45b;font-size:14px}
 button{
-  padding:16px;
-  background:#d6b45b;
-  color:#111;
-  border:0;
-  border-radius:7px;
-  font-weight:bold;
-  font-size:15px;
-  cursor:pointer;
+  padding:16px;background:#d6b45b;color:#111;
+  border:0;border-radius:7px;font-weight:bold;
+  font-size:15px;cursor:pointer;
 }
-
-button:disabled{
-  opacity:.6;
-  cursor:not-allowed;
-}
-
-#message{
-  text-align:center;
-  line-height:1.5;
-  font-weight:bold;
-  overflow-wrap:anywhere;
-}
-
+button:disabled{opacity:.6;cursor:not-allowed}
+.message{text-align:center;line-height:1.5;font-weight:bold;overflow-wrap:anywhere}
 .loyalty{
-  text-align:center;
-  padding:22px;
-  background:#1b1b1b;
-  border:1px solid #806b3c;
-  border-radius:8px;
-  line-height:1.6;
+  text-align:center;padding:22px;background:#1b1b1b;
+  border:1px solid #806b3c;border-radius:8px;line-height:1.6;
 }
-
+.small{color:#aaa;font-size:12px;line-height:1.5}
+.gold{color:#d6b45b}
 footer{
-  text-align:center;
-  color:#aaa;
-  padding:25px;
-  border-top:1px solid #725b2d;
-  font-size:13px;
-}
-
-.small{
-  color:#aaa;
-  font-size:12px;
-  line-height:1.5;
+  text-align:center;color:#aaa;padding:25px;
+  border-top:1px solid #725b2d;font-size:13px;
 }
 </style>
 </head>
@@ -144,22 +65,16 @@ footer{
 <header>
   <h1>LEMYRTHE</h1>
   <p>BARBER SHOP</p>
-  <p style="color:#d6b45b;margin-top:12px">
-    Réserve ton prochain rendez-vous
-  </p>
+  <p class="gold" style="margin-top:12px">Réserve ton prochain rendez-vous</p>
 </header>
 
 <section>
   <h2>Nos prestations</h2>
-
   <div class="service">
-    <span>Coupe + barbe</span>
-    <span class="price">10 €</span>
+    <span>Coupe + barbe</span><span class="price">10 €</span>
   </div>
-
   <div class="service">
-    <span>Coupe enfant</span>
-    <span class="price">7 €</span>
+    <span>Coupe enfant</span><span class="price">7 €</span>
   </div>
 </section>
 
@@ -167,29 +82,14 @@ footer{
   <h2>Réserver un rendez-vous</h2>
 
   <form id="booking">
+    <input type="text" id="name" placeholder="Ton nom et prénom" required>
+    <input type="tel" id="phone" placeholder="Ton numéro de téléphone" required>
 
-    <input
-      type="text"
-      id="name"
-      placeholder="Ton nom et prénom"
-      autocomplete="name"
-      required
-    >
-
-    <input
-      type="tel"
-      id="phone"
-      placeholder="Ton numéro de téléphone"
-      autocomplete="tel"
-      required
-    >
-
-    <label for="pin">Crée ton code PIN à 4 chiffres</label>
-
+    <label for="pin">Ton code PIN personnel à 4 chiffres</label>
     <input
       type="password"
       id="pin"
-      placeholder="Exemple : 1234"
+      placeholder="Choisis ton code PIN"
       inputmode="numeric"
       pattern="[0-9]{4}"
       minlength="4"
@@ -197,19 +97,15 @@ footer{
       autocomplete="new-password"
       required
     >
-
     <p class="small">
-      Garde ton code PIN : il te permettra de consulter ta carte fidélité.
+      Garde ton code PIN pour consulter ta carte fidélité.
+      Si tu possèdes déjà une carte, utilise ton PIN habituel.
     </p>
 
     <select id="service" required>
       <option value="">Choisir une prestation</option>
-      <option value="Coupe + barbe - 10 €">
-        Coupe + barbe - 10 €
-      </option>
-      <option value="Coupe enfant - 7 €">
-        Coupe enfant - 7 €
-      </option>
+      <option value="Coupe + barbe - 10 €">Coupe + barbe - 10 €</option>
+      <option value="Coupe enfant - 7 €">Coupe enfant - 7 €</option>
     </select>
 
     <label for="date">Date souhaitée</label>
@@ -218,60 +114,76 @@ footer{
     <label for="time">Heure souhaitée</label>
     <input type="time" id="time" required>
 
-    <button type="submit" id="submitButton">
-      ENVOYER MA DEMANDE
-    </button>
-
-    <p id="message" role="status" aria-live="polite"></p>
-
+    <button type="submit" id="submitButton">ENVOYER MA DEMANDE</button>
+    <p id="bookingMessage" class="message" role="status"></p>
   </form>
 </section>
 
 <section>
-  <h2>Programme fidélité</h2>
+  <h2>Ma carte fidélité</h2>
 
   <div class="loyalty">
-    <p style="color:#d6b45b;font-size:20px;font-weight:bold">
+    <p class="gold" style="font-size:20px;font-weight:bold">
       10 COUPES ACHETÉES = 1 COUPE OFFERTE
     </p>
+    <p>Retrouve tes points de fidélité ici.</p>
+  </div>
 
-    <p>Merci pour ta fidélité !</p>
+  <form id="loyaltyLogin" style="margin-top:20px">
+    <input
+      type="tel"
+      id="loyaltyPhone"
+      placeholder="Ton numéro de téléphone"
+      required
+    >
+    <input
+      type="password"
+      id="loyaltyPin"
+      placeholder="Ton PIN à 4 chiffres"
+      inputmode="numeric"
+      maxlength="4"
+      pattern="[0-9]{4}"
+      required
+    >
+    <button type="submit" id="loyaltyButton">CONSULTER MA CARTE</button>
+    <p id="loyaltyMessage" class="message" role="status"></p>
+  </form>
+
+  <div id="loyaltyResult" class="loyalty" hidden style="margin-top:20px">
+    <h3 id="loyaltyName" class="gold"></h3>
+    <p>Mes coupes réalisées</p>
+    <p id="loyaltyCuts" class="gold" style="font-size:34px;font-weight:bold;margin:5px"></p>
+    <p id="loyaltyReward"></p>
+    <button type="button" id="logoutButton">FERMER MA CARTE</button>
   </div>
 </section>
 
-<footer>
-  © LeMyrthe Barber Shop
-</footer>
+<footer>© LeMyrthe Barber Shop</footer>
 
 <script>
-const SUPABASE_URL =
-  "https://prfcprblqaxcqiyadvco.supabase.co";
+const SUPABASE_URL = "https://prfcprblqaxcqiyadvco.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
 
-const SUPABASE_KEY =
-  "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
-
-const form = document.getElementById("booking");
-const message = document.getElementById("message");
-const submitButton = document.getElementById("submitButton");
 const dateInput = document.getElementById("date");
 
 function setMinimumDate(){
   const today = new Date();
-
   const localDate = new Date(
     today.getTime() - today.getTimezoneOffset() * 60000
   ).toISOString().slice(0,10);
-
   dateInput.min = localDate;
 }
-
 setMinimumDate();
 
-form.addEventListener("submit", async function(e){
-  e.preventDefault();
+// RÉSERVATION
+const bookingForm = document.getElementById("booking");
+const bookingMessage = document.getElementById("bookingMessage");
+const submitButton = document.getElementById("submitButton");
 
-  message.textContent = "";
-  message.style.color = "#ff7777";
+bookingForm.addEventListener("submit", async function(e){
+  e.preventDefault();
+  bookingMessage.textContent = "";
+  bookingMessage.style.color = "#ff7777";
 
   const booking = {
     name: document.getElementById("name").value.trim(),
@@ -282,86 +194,141 @@ form.addEventListener("submit", async function(e){
     time: document.getElementById("time").value
   };
 
-  if(
-    !booking.name ||
-    !booking.phone ||
-    !booking.service ||
-    !booking.date ||
-    !booking.time
-  ){
-    message.textContent = "Merci de remplir tous les champs.";
-    return;
-  }
-
   if(!/^[0-9]{4}$/.test(booking.pin)){
-    message.textContent =
-      "Ton code PIN doit contenir exactement 4 chiffres.";
+    bookingMessage.textContent = "Le PIN doit contenir 4 chiffres.";
     return;
   }
 
-  const appointment = new Date(
-    booking.date + "T" + booking.time
-  );
+  if(!/^[0-9 +().-]{8,20}$/.test(booking.phone)){
+    bookingMessage.textContent = "Vérifie ton numéro de téléphone.";
+    return;
+  }
 
-  if(
-    isNaN(appointment.getTime()) ||
-    appointment <= new Date()
-  ){
-    message.textContent =
-      "Choisis une date et une heure dans le futur.";
+  const appointment = new Date(booking.date + "T" + booking.time);
+  if(!booking.date || !booking.time || appointment <= new Date()){
+    bookingMessage.textContent = "Choisis une date et une heure dans le futur.";
     return;
   }
 
   submitButton.disabled = true;
   submitButton.textContent = "ENVOI EN COURS...";
 
-  try {
+  try{
+    const response = await fetch(SUPABASE_URL + "/rest/v1/reservations", {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey":SUPABASE_KEY,
+        "Authorization":"Bearer " + SUPABASE_KEY,
+        "Prefer":"return=minimal"
+      },
+      body:JSON.stringify({
+        client_name:booking.name,
+        phone:booking.phone,
+        customer_pin:booking.pin,
+        service:booking.service,
+        appointment_date:booking.date,
+        appointment_time:booking.time,
+        status:"En attente"
+      })
+    });
+
+    if(!response.ok){
+      const details = await response.text();
+      throw new Error(details);
+    }
+
+    bookingMessage.style.color = "#d6b45b";
+    bookingMessage.textContent =
+      "Demande envoyée ! Ta carte fidélité est prête après validation.";
+
+    bookingForm.reset();
+    setMinimumDate();
+
+  }catch(error){
+    bookingMessage.textContent = "Erreur : " + error.message;
+  }finally{
+    submitButton.disabled = false;
+    submitButton.textContent = "ENVOYER MA DEMANDE";
+  }
+});
+
+// CONSULTATION DE LA CARTE
+const loyaltyForm = document.getElementById("loyaltyLogin");
+const loyaltyMessage = document.getElementById("loyaltyMessage");
+const loyaltyButton = document.getElementById("loyaltyButton");
+const loyaltyResult = document.getElementById("loyaltyResult");
+
+loyaltyForm.addEventListener("submit", async function(e){
+  e.preventDefault();
+
+  loyaltyMessage.textContent = "";
+  loyaltyMessage.style.color = "#ff7777";
+  loyaltyResult.hidden = true;
+
+  const phone = document.getElementById("loyaltyPhone").value.trim();
+  const pin = document.getElementById("loyaltyPin").value.trim();
+
+  if(!/^[0-9]{4}$/.test(pin)){
+    loyaltyMessage.textContent = "Le PIN doit contenir 4 chiffres.";
+    return;
+  }
+
+  loyaltyButton.disabled = true;
+  loyaltyButton.textContent = "VÉRIFICATION...";
+
+  try{
     const response = await fetch(
-      SUPABASE_URL + "/rest/v1/reservations",
+      SUPABASE_URL + "/rest/v1/rpc/get_my_loyalty_card",
       {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + SUPABASE_KEY,
-          "Prefer": "return=minimal"
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "apikey":SUPABASE_KEY,
+          "Authorization":"Bearer " + SUPABASE_KEY
         },
-        body: JSON.stringify({
-          client_name: booking.name,
-          phone: booking.phone,
-          customer_pin: booking.pin,
-          service: booking.service,
-          appointment_date: booking.date,
-          appointment_time: booking.time,
-          status: "En attente"
+        body:JSON.stringify({
+          p_phone:phone,
+          p_pin:pin
         })
       }
     );
 
     if(!response.ok){
-      const errorDetails = await response.text();
-      throw new Error(errorDetails || "Erreur d'enregistrement.");
+      throw new Error("Impossible de consulter la carte.");
     }
 
-    message.style.color = "#d6b45b";
+    const card = await response.json();
 
-    message.textContent =
-      "Ta demande a bien été envoyée ! " +
-      "Ta carte fidélité est créée. " +
-      "Elle sera confirmée après validation.";
+    if(card.error){
+      throw new Error(card.error);
+    }
 
-    form.reset();
-    setMinimumDate();
+    document.getElementById("loyaltyName").textContent =
+      card.client_name || "Ma carte fidélité";
 
-  } catch(error) {
-    console.error("Erreur réservation :", error);
-    message.style.color = "#ff7777";
-    message.textContent = "Erreur : " + error.message;
+    document.getElementById("loyaltyCuts").textContent =
+      card.completed_cuts + " / 10";
 
-  } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "ENVOYER MA DEMANDE";
+    document.getElementById("loyaltyReward").textContent =
+      "Coupes offertes disponibles : " + card.free_cuts_available;
+
+    loyaltyResult.hidden = false;
+    loyaltyMessage.style.color = "#d6b45b";
+    loyaltyMessage.textContent = "Carte trouvée !";
+
+  }catch(error){
+    loyaltyMessage.textContent = error.message;
+  }finally{
+    loyaltyButton.disabled = false;
+    loyaltyButton.textContent = "CONSULTER MA CARTE";
   }
+});
+
+document.getElementById("logoutButton").addEventListener("click",function(){
+  loyaltyResult.hidden = true;
+  loyaltyForm.reset();
+  loyaltyMessage.textContent = "";
 });
 </script>
 
