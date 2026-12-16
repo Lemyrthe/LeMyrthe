@@ -6,47 +6,111 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101010">
 <title>LeMyrthe Barber Shop</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;background:#101010;color:white;
+ margin:0;
+ background:#101010;
+ color:white;
  font-family:Arial,sans-serif;
 }
+
 header{
- text-align:center;padding:35px 15px;
+ text-align:center;
+ padding:35px 15px;
  border-bottom:1px solid #aa8738;
 }
-.logo{font-size:36px;color:#d4af37;font-weight:bold}
-header p{color:#aaa;letter-spacing:4px;font-size:12px}
-main{max-width:500px;margin:auto;padding:20px}
+
+.logo{
+ font-size:36px;
+ color:#d4af37;
+ font-weight:bold;
+}
+
+header p{
+ color:#aaa;
+ letter-spacing:4px;
+ font-size:12px;
+}
+
+main{
+ max-width:500px;
+ margin:auto;
+ padding:20px;
+}
+
 h2{color:#d4af37}
+
 .service{
- background:#1b1b1b;padding:18px;margin:12px 0;
- border:1px solid #393939;border-radius:12px;
- display:flex;justify-content:space-between;
+ background:#1b1b1b;
+ padding:18px;
+ margin:12px 0;
+ border:1px solid #393939;
+ border-radius:12px;
+ display:flex;
+ justify-content:space-between;
 }
-.price{color:#d4af37;font-weight:bold}
+
+.price{
+ color:#d4af37;
+ font-weight:bold;
+}
+
 form{
- background:#1b1b1b;padding:20px;
- border-radius:14px;margin-top:25px;
+ background:#1b1b1b;
+ padding:20px;
+ border-radius:14px;
+ margin-top:25px;
 }
-label{display:block;margin:16px 0 7px}
+
+label{
+ display:block;
+ margin:16px 0 7px;
+}
+
 input,select{
- width:100%;padding:14px;border-radius:8px;
- border:1px solid #555;background:#101010;
- color:white;font-size:16px;
+ width:100%;
+ padding:14px;
+ border-radius:8px;
+ border:1px solid #555;
+ background:#101010;
+ color:white;
+ font-size:16px;
 }
+
 button{
- width:100%;padding:16px;margin-top:22px;
- background:#d4af37;color:#111;
- border:0;border-radius:8px;
- font-size:16px;font-weight:bold;
+ width:100%;
+ padding:16px;
+ margin-top:22px;
+ background:#d4af37;
+ color:#111;
+ border:0;
+ border-radius:8px;
+ font-size:16px;
+ font-weight:bold;
 }
-.note{color:#aaa;font-size:13px;line-height:1.6}
-#message{margin-top:20px;color:#d4af37}
-footer{text-align:center;color:#888;padding:30px}
+
+.note{
+ color:#aaa;
+ font-size:13px;
+ line-height:1.6;
+}
+
+#message{
+ margin-top:20px;
+ color:#d4af37;
+}
+
+footer{
+ text-align:center;
+ color:#888;
+ padding:30px;
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -55,6 +119,7 @@ footer{text-align:center;color:#888;padding:30px}
 </header>
 
 <main>
+
 <h2>Nos prestations</h2>
 
 <div class="service">
@@ -70,6 +135,7 @@ footer{text-align:center;color:#888;padding:30px}
 <h2>Réserver un rendez-vous</h2>
 
 <form id="booking">
+
 <label>Ton prénom</label>
 <input id="name" required placeholder="Prénom">
 
@@ -89,23 +155,29 @@ footer{text-align:center;color:#888;padding:30px}
 <label>Choisis ton heure</label>
 <input id="time" type="time" required>
 
-<button type="submit">ENVOYER MA DEMANDE</button>
+<button id="submitButton" type="submit">
+ENVOYER MA DEMANDE
+</button>
 
 <p class="note">
 Ta réservation sera en attente jusqu'à sa validation par LeMyrthe.
 </p>
+
 </form>
 
 <div id="message"></div>
 
 <h2>Fidélité</h2>
+
 <div class="service">
 <span>10 coupes réalisées</span>
 <span class="price">1 OFFERTE</span>
 </div>
+
 <p class="note">
 Demande ta carte de fidélité lors de ton rendez-vous.
 </p>
+
 </main>
 
 <footer>
@@ -114,39 +186,96 @@ Merci pour ta confiance.
 </footer>
 
 <script>
-const dateInput=document.getElementById("date");
-dateInput.min=new Date(Date.now()-new Date().getTimezoneOffset()*60000)
-.toISOString().slice(0,10);
+const SUPABASE_URL = "https://prfcprblqaxcqiyadvco.supabase.co";
 
-document.getElementById("booking").addEventListener("submit",function(e){
+const SUPABASE_KEY = "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
+
+const dateInput = document.getElementById("date");
+const form = document.getElementById("booking");
+const message = document.getElementById("message");
+const submitButton = document.getElementById("submitButton");
+
+function setMinimumDate(){
+ dateInput.min = new Date(
+  Date.now() - new Date().getTimezoneOffset() * 60000
+ ).toISOString().slice(0,10);
+}
+
+setMinimumDate();
+
+form.addEventListener("submit", async function(e){
+
  e.preventDefault();
 
- const booking={
- name:document.getElementById("name").value,
- phone:document.getElementById("phone").value,
- service:document.getElementById("service").value,
- date:dateInput.value,
- time:document.getElementById("time").value,
- status:"En attente"
+ const booking = {
+  name: document.getElementById("name").value.trim(),
+  phone: document.getElementById("phone").value.trim(),
+  service: document.getElementById("service").value,
+  date: dateInput.value,
+  time: document.getElementById("time").value
  };
 
- if(new Date(booking.date+"T"+booking.time)<=new Date()){
-  document.getElementById("message").textContent=
-  "Choisis une date et une heure dans le futur.";
+ if(new Date(booking.date + "T" + booking.time) <= new Date()){
+  message.textContent = "Choisis une date et une heure dans le futur.";
   return;
  }
 
- const bookings=JSON.parse(localStorage.getItem("lem_bookings")||"[]");
- bookings.push(booking);
- localStorage.setItem("lem_bookings",JSON.stringify(bookings));
+ submitButton.disabled = true;
+ submitButton.textContent = "ENVOI EN COURS...";
+ message.textContent = "";
 
- document.getElementById("message").textContent=
- "Merci "+booking.name+" ! Ta demande a bien été enregistrée sur cet appareil. Elle reste en attente de validation.";
+ try {
 
- this.reset();
- dateInput.min=new Date(Date.now()-new Date().getTimezoneOffset()*60000)
- .toISOString().slice(0,10);
+  const response = await fetch(
+   SUPABASE_URL + "/rest/v1/reservations",
+   {
+    method: "POST",
+    headers: {
+     "Content-Type": "application/json",
+     "apikey": SUPABASE_KEY,
+     "Authorization": "Bearer " + SUPABASE_KEY,
+     "Prefer": "return=minimal"
+    },
+    body: JSON.stringify({
+     client_name: booking.name,
+     phone: booking.phone,
+     service: booking.service,
+     appointment_date: booking.date,
+     appointment_time: booking.time,
+     status: "En attente"
+    })
+   }
+  );
+
+  if(!response.ok){
+   const errorDetails = await response.text();
+   console.error(errorDetails);
+   throw new Error("Erreur Supabase");
+  }
+
+  message.textContent =
+   "Merci " + booking.name +
+   " ! Ta demande a bien été envoyée. Elle est en attente de validation par LeMyrthe.";
+
+  form.reset();
+  setMinimumDate();
+
+ } catch(error) {
+
+  console.error(error);
+
+  message.textContent =
+   "Impossible d'envoyer ta réservation. Vérifie ta connexion et réessaie.";
+
+ } finally {
+
+  submitButton.disabled = false;
+  submitButton.textContent = "ENVOYER MA DEMANDE";
+
+ }
+
 });
 </script>
+
 </body>
 </html>
