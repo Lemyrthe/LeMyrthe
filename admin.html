@@ -1,1 +1,263 @@
 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration - LeMyrthe</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#101010;
+  color:white;
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:25px;
+  text-align:center;
+  border-bottom:1px solid #c9a44c;
+}
+h1,h2{color:#d6b45b}
+main{max-width:650px;margin:25px auto;padding:15px}
+.card{
+  background:#1b1b1b;
+  border:1px solid #806b3c;
+  border-radius:10px;
+  padding:20px;
+  margin-bottom:18px;
+}
+input{
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  border:1px solid #806b3c;
+  border-radius:6px;
+  background:#111;
+  color:white;
+  font-size:16px;
+}
+button{
+  padding:12px;
+  border:0;
+  border-radius:6px;
+  background:#d6b45b;
+  color:#111;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.5}
+#dashboard{display:none}
+.reservation{
+  border:1px solid #806b3c;
+  padding:15px;
+  margin:12px 0;
+  border-radius:8px;
+  overflow-wrap:anywhere;
+}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{flex:1}
+.accept{background:#3a9d65;color:white}
+.refuse{background:#b83d3d;color:white}
+.muted{color:#aaa}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LEMYRTHE</h1>
+  <p>ESPACE ADMINISTRATION</p>
+</header>
+
+<main>
+
+<div class="card" id="login">
+  <h2>Connexion administrateur</h2>
+
+  <input type="email" id="email" placeholder="Adresse e-mail">
+  <input type="password" id="password" placeholder="Mot de passe">
+
+  <button id="loginButton" onclick="loginAdmin()">
+    SE CONNECTER
+  </button>
+
+  <p id="loginMessage"></p>
+</div>
+
+<div id="dashboard">
+  <div class="card">
+    <h2>Tableau de bord</h2>
+    <p id="adminEmail"></p>
+    <button onclick="logoutAdmin()">DÉCONNEXION</button>
+    <button onclick="loadReservations()">ACTUALISER</button>
+  </div>
+
+  <div class="card">
+    <h2>Réservations</h2>
+    <p id="reservationMessage" class="muted"></p>
+    <div id="reservations"></div>
+  </div>
+</div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://prfcprblqaxcqiyadvco.supabase.co";
+const SUPABASE_KEY = "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function loginAdmin(){
+  const button = document.getElementById("loginButton");
+  const message = document.getElementById("loginMessage");
+
+  button.disabled = true;
+  message.textContent = "Connexion en cours...";
+
+  try {
+    const {data,error} = await supabaseClient.auth.signInWithPassword({
+      email: document.getElementById("email").value.trim(),
+      password: document.getElementById("password").value
+    });
+
+    if(error) throw error;
+
+    const {data: admin,error: adminError} = await supabaseClient
+      .from("admins")
+      .select("user_id")
+      .eq("user_id",data.user.id)
+      .maybeSingle();
+
+    if(adminError) throw adminError;
+
+    if(!admin){
+      await supabaseClient.auth.signOut();
+      throw new Error("Ce compte n'est pas administrateur.");
+    }
+
+    document.getElementById("login").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    document.getElementById("adminEmail").textContent =
+      "Connecté : " + data.user.email;
+
+    await loadReservations();
+
+  } catch(error) {
+    message.textContent = "Erreur : " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function logoutAdmin(){
+  await supabaseClient.auth.signOut();
+  location.reload();
+}
+
+async function loadReservations(){
+  const container = document.getElementById("reservations");
+  const message = document.getElementById("reservationMessage");
+
+  container.innerHTML = "";
+  message.textContent = "Chargement...";
+
+  const {data,error} = await supabaseClient
+    .from("reservations")
+    .select("*")
+    .order("id",{ascending:false});
+
+  if(error){
+    message.textContent = "Erreur : " + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    message.textContent = "Aucune réservation pour le moment.";
+    return;
+  }
+
+  message.textContent = data.length + " réservation(s)";
+
+  data.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "reservation";
+
+    const details = document.createElement("div");
+    details.textContent =
+      "Client : " + item.client_name +
+      "\nTéléphone : " + item.phone +
+      "\nPrestation : " + item.service +
+      "\nDate : " + item.appointment_date +
+      "\nHeure : " + item.appointment_time +
+      "\nStatut : " + item.status;
+    details.style.whiteSpace = "pre-line";
+
+    card.appendChild(details);
+
+    if(item.status === "En attente"){
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const accept = document.createElement("button");
+      accept.className = "accept";
+      accept.textContent = "ACCEPTER";
+      accept.onclick = () => updateStatus(item.id,"Confirmée");
+
+      const refuse = document.createElement("button");
+      refuse.className = "refuse";
+      refuse.textContent = "REFUSER";
+      refuse.onclick = () => updateStatus(item.id,"Refusée");
+
+      actions.append(accept,refuse);
+      card.appendChild(actions);
+    }
+
+    container.appendChild(card);
+  });
+}
+
+async function updateStatus(id,status){
+  if(!confirm("Confirmer cette action ?")) return;
+
+  const {error} = await supabaseClient
+    .from("reservations")
+    .update({status:status})
+    .eq("id",id);
+
+  if(error){
+    alert("Erreur : " + error.message);
+    return;
+  }
+
+  await loadReservations();
+}
+
+supabaseClient.auth.getSession().then(async ({data}) => {
+  if(data.session){
+    const user = data.session.user;
+
+    const {data: admin} = await supabaseClient
+      .from("admins")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(admin){
+      document.getElementById("login").style.display = "none";
+      document.getElementById("dashboard").style.display = "block";
+      document.getElementById("adminEmail").textContent =
+        "Connecté : " + user.email;
+      await loadReservations();
+    }
+  }
+});
+</script>
+
+</body>
+</html>
+
