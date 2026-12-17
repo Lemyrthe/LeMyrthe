@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101010">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Administration - LeMyrthe</title>
 
 <style>
@@ -15,8 +16,15 @@ h1,h2,h3{color:#d6b45b}
 main{max-width:650px;margin:25px auto;padding:15px}
 .card{background:#1b1b1b;border:1px solid #806b3c;border-radius:10px;padding:20px;margin-bottom:18px}
 input{width:100%;padding:14px;margin:8px 0;border:1px solid #806b3c;border-radius:6px;background:#111;color:white;font-size:16px}
-button{padding:12px;border:0;border-radius:6px;background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
+button{
+-webkit-appearance:none;appearance:none;
+padding:12px;border:0;border-radius:6px;
+background:#d6b45b;color:#111;font-weight:bold;
+cursor:pointer;touch-action:manipulation;
+transition:opacity .15s ease;
+}
+button:active{transform:none;opacity:.8}
+button:disabled{opacity:.55;cursor:wait}
 #dashboard{display:none}
 .reservation,.loyalty{border:1px solid #806b3c;padding:15px;margin:12px 0;border-radius:8px;overflow-wrap:anywhere}
 .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -31,18 +39,22 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .stamp{aspect-ratio:1;border:1px solid #806b3c;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#aaa;background:#111;font-size:12px;font-weight:bold}
 .stamp.filled{background:linear-gradient(145deg,#f3d77e,#b58a32);color:#111;border-color:#f3d77e}
 .stamp span{font-size:22px;margin-bottom:4px}
+#loginButton{width:100%;min-height:46px}
+@media(max-width:420px){
+main{margin:12px auto;padding:12px}
+.card{padding:16px}
+.stamp-grid{gap:6px}
+}
 </style>
 </head>
 
 <body>
-
 <header>
 <h1>LEMYRTHE</h1>
 <p>ESPACE ADMINISTRATION</p>
 </header>
 
 <main>
-
 <div class="card" id="login">
 <h2>Connexion administrateur</h2>
 
@@ -50,11 +62,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <input type="email" id="email" placeholder="Adresse e-mail" autocomplete="username" required>
 <input type="password" id="password" placeholder="Mot de passe" autocomplete="current-password" required>
 
-<button type="submit" id="loginButton" style="width:100%">
-SE CONNECTER
-</button>
-
-<p id="loginMessage" class="message" role="status"></p>
+<button type="submit" id="loginButton">SE CONNECTER</button>
+<p id="loginMessage" class="message" role="status" aria-live="polite"></p>
 </form>
 </div>
 
@@ -63,8 +72,8 @@ SE CONNECTER
 <div class="card">
 <h2>Tableau de bord</h2>
 <p id="adminEmail"></p>
-<button onclick="logoutAdmin()">DÉCONNEXION</button>
-<button onclick="refreshAll()">ACTUALISER</button>
+<button type="button" onclick="logoutAdmin()">DÉCONNEXION</button>
+<button type="button" onclick="refreshAll()">ACTUALISER</button>
 </div>
 
 <div class="card">
@@ -86,290 +95,330 @@ SE CONNECTER
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
+"use strict";
+
 const SUPABASE_URL = "https://prfcprblqaxcqiyadvco.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RmSvyDSzn-rALTB2QUoWCg_M-qyYow9";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-// CONNEXION ADMIN
 const loginForm = document.getElementById("loginForm");
 const loginButton = document.getElementById("loginButton");
 const loginMessage = document.getElementById("loginMessage");
 
-loginForm.addEventListener("submit", async function(e){
-  e.preventDefault();
+let supabaseClient = null;
+let loginInProgress = false;
 
-  if(loginButton.disabled) return;
+function setLoginMessage(message,color="#d6b45b"){
+loginMessage.style.color=color;
+loginMessage.textContent=message;
+}
 
-  loginButton.disabled = true;
-  loginButton.textContent = "CONNEXION EN COURS...";
-  loginMessage.style.color = "#d6b45b";
-  loginMessage.textContent = "Vérification de tes identifiants...";
+function setLoginButton(busy){
+loginButton.disabled=busy;
+loginButton.textContent=busy?"CONNEXION EN COURS...":"SE CONNECTER";
+}
 
-  try{
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
-    const {data,error} = await supabaseClient.auth.signInWithPassword({
-      email: email,
-      password: password
-    });
-
-    if(error) throw error;
-
-    if(!data.user){
-      throw new Error("Utilisateur introuvable.");
-    }
-
-    const {data:admin,error:adminError} = await supabaseClient
-      .from("admins")
-      .select("user_id")
-      .eq("user_id",data.user.id)
-      .maybeSingle();
-
-    if(adminError) throw adminError;
-
-    if(!admin){
-      await supabaseClient.auth.signOut();
-      throw new Error("Ce compte n'est pas administrateur.");
-    }
-
-    loginMessage.textContent = "Connexion réussie !";
-    showDashboard(data.user.email);
-    await refreshAll();
-
-  }catch(error){
-    loginMessage.style.color = "#ff7777";
-    loginMessage.textContent = "Erreur : " + error.message;
-
-  }finally{
-    loginButton.disabled = false;
-    loginButton.textContent = "SE CONNECTER";
-  }
+function withTimeout(promise,milliseconds,message){
+let timeoutId;
+const timeout=new Promise((_,reject)=>{
+timeoutId=setTimeout(()=>reject(new Error(message)),milliseconds);
 });
+return Promise.race([promise,timeout]).finally(()=>clearTimeout(timeoutId));
+}
 
 function showDashboard(email){
-  document.getElementById("login").style.display = "none";
-  document.getElementById("dashboard").style.display = "block";
-  document.getElementById("adminEmail").textContent = "Connecté : " + email;
+document.getElementById("login").style.display="none";
+document.getElementById("dashboard").style.display="block";
+document.getElementById("adminEmail").textContent="Connecté : "+(email||"");
 }
 
+async function startAdminSession(user){
+const {data:admin,error:adminError}=await supabaseClient
+.from("admins")
+.select("user_id")
+.eq("user_id",user.id)
+.maybeSingle();
+
+if(adminError)throw adminError;
+
+if(!admin){
+await supabaseClient.auth.signOut();
+throw new Error("Ce compte n'est pas administrateur.");
+}
+
+showDashboard(user.email);
+await refreshAll();
+}
+
+// CONNEXION ADMIN
+loginForm.addEventListener("submit",async function(event){
+event.preventDefault();
+
+if(loginInProgress)return;
+
+if(!supabaseClient){
+setLoginMessage("Service de connexion indisponible. Actualise la page.","#ff7777");
+return;
+}
+
+loginInProgress=true;
+setLoginButton(true);
+setLoginMessage("Vérification de tes identifiants...");
+
+try{
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+
+const result=await withTimeout(
+supabaseClient.auth.signInWithPassword({email,password}),
+15000,
+"Le serveur ne répond pas. Vérifie ta connexion puis réessaie."
+);
+
+if(result.error)throw result.error;
+if(!result.data||!result.data.user){
+throw new Error("Utilisateur introuvable.");
+}
+
+await withTimeout(
+startAdminSession(result.data.user),
+15000,
+"La vérification administrateur prend trop de temps. Réessaie."
+);
+
+setLoginMessage("Connexion réussie !");
+
+}catch(error){
+setLoginMessage("Erreur : "+(error.message||"Une erreur est survenue."),"#ff7777");
+
+}finally{
+loginInProgress=false;
+setLoginButton(false);
+}
+});
+
+// DECONNEXION
 async function logoutAdmin(){
-  const {error} = await supabaseClient.auth.signOut();
-
-  if(error){
-    alert("Erreur : " + error.message);
-    return;
-  }
-
-  location.reload();
+try{
+const {error}=await supabaseClient.auth.signOut();
+if(error)throw error;
+location.reload();
+}catch(error){
+alert("Erreur : "+error.message);
+}
 }
 
+// ACTUALISATION
 async function refreshAll(){
-  await loadReservations();
-  await loadLoyaltyCards();
+await Promise.all([
+loadReservations(),
+loadLoyaltyCards()
+]);
 }
 
-// CHARGEMENT DES RESERVATIONS
+// RESERVATIONS
 async function loadReservations(){
-  const container = document.getElementById("reservations");
-  const message = document.getElementById("reservationMessage");
+const container=document.getElementById("reservations");
+const message=document.getElementById("reservationMessage");
 
-  container.innerHTML = "";
-  message.textContent = "Chargement...";
+container.innerHTML="";
+message.textContent="Chargement...";
 
-  const {data,error} = await supabaseClient
-    .from("reservations")
-    .select("*")
-    .order("id",{ascending:false});
+try{
+const {data,error}=await supabaseClient
+.from("reservations")
+.select("*")
+.order("id",{ascending:false});
 
-  if(error){
-    message.textContent = "Erreur : " + error.message;
-    return;
-  }
+if(error)throw error;
 
-  if(!data || data.length === 0){
-    message.textContent = "Aucune réservation pour le moment.";
-    return;
-  }
+if(!data||data.length===0){
+message.textContent="Aucune réservation pour le moment.";
+return;
+}
 
-  message.textContent = data.length + " réservation(s)";
+message.textContent=data.length+" réservation(s)";
 
-  data.forEach(item => {
-    const card = document.createElement("div");
-    card.className = "reservation";
+data.forEach(item=>{
+const card=document.createElement("div");
+card.className="reservation";
 
-    const details = document.createElement("div");
-    details.style.whiteSpace = "pre-line";
-    details.textContent =
-      "Client : " + (item.client_name || "Non renseigné") +
-      "\nTéléphone : " + item.phone +
-      "\nPrestation : " + item.service +
-      "\nDate : " + item.appointment_date +
-      "\nHeure : " + item.appointment_time +
-      "\nStatut : " + item.status;
+const details=document.createElement("div");
+details.style.whiteSpace="pre-line";
+details.textContent=
+"Client : "+(item.client_name||"Non renseigné")+
+"\nTéléphone : "+(item.phone||"Non renseigné")+
+"\nPrestation : "+(item.service||"Non renseignée")+
+"\nDate : "+(item.appointment_date||"Non renseignée")+
+"\nHeure : "+(item.appointment_time||"Non renseignée")+
+"\nStatut : "+(item.status||"Non renseigné");
 
-    card.appendChild(details);
+card.appendChild(details);
 
-    if(item.status === "En attente" || item.status === "Confirmée"){
-      const actions = document.createElement("div");
-      actions.className = "actions";
+if(item.status==="En attente"||item.status==="Confirmée"){
+const actions=document.createElement("div");
+actions.className="actions";
 
-      if(item.status === "En attente"){
-        const accept = document.createElement("button");
-        accept.className = "accept";
-        accept.textContent = "ACCEPTER";
-        accept.onclick = () => updateStatus(item.id,"Confirmée");
-        actions.appendChild(accept);
+if(item.status==="En attente"){
+const accept=document.createElement("button");
+accept.className="accept";
+accept.type="button";
+accept.textContent="ACCEPTER";
+accept.onclick=()=>updateStatus(item.id,"Confirmée");
+actions.appendChild(accept);
 
-        const refuse = document.createElement("button");
-        refuse.className = "refuse";
-        refuse.textContent = "REFUSER";
-        refuse.onclick = () => updateStatus(item.id,"Refusée");
-        actions.appendChild(refuse);
-      }
+const refuse=document.createElement("button");
+refuse.className="refuse";
+refuse.type="button";
+refuse.textContent="REFUSER";
+refuse.onclick=()=>updateStatus(item.id,"Refusée");
+actions.appendChild(refuse);
+}
 
-      if(item.status === "Confirmée"){
-        const complete = document.createElement("button");
-        complete.className = "complete";
-        complete.textContent = "TERMINÉE";
-        complete.onclick = () => updateStatus(item.id,"Terminée");
-        actions.appendChild(complete);
-      }
+if(item.status==="Confirmée"){
+const complete=document.createElement("button");
+complete.className="complete";
+complete.type="button";
+complete.textContent="TERMINÉE";
+complete.onclick=()=>updateStatus(item.id,"Terminée");
+actions.appendChild(complete);
+}
 
-      card.appendChild(actions);
-    }
+card.appendChild(actions);
+}
 
-    container.appendChild(card);
-  });
+container.appendChild(card);
+});
+
+}catch(error){
+message.textContent="Erreur : "+error.message;
+}
 }
 
 // MODIFICATION DU STATUT
 async function updateStatus(id,status){
-  let question = "Confirmer cette action ?";
+let question="Confirmer cette action ?";
 
-  if(status === "Terminée"){
-    question = "Confirmer que la prestation est terminée ? Une coupe sera ajoutée à la fidélité.";
-  }
+if(status==="Terminée"){
+question="Confirmer que la prestation est terminée ? Une coupe sera ajoutée à la fidélité.";
+}
 
-  if(!confirm(question)) return;
+if(!confirm(question))return;
 
-  const {error} = await supabaseClient
-    .from("reservations")
-    .update({status:status})
-    .eq("id",id);
+try{
+const {error}=await supabaseClient
+.from("reservations")
+.update({status:status})
+.eq("id",id);
 
-  if(error){
-    alert("Erreur : " + error.message);
-    return;
-  }
+if(error)throw error;
 
-  alert("Statut mis à jour !");
-  await refreshAll();
+alert("Statut mis à jour !");
+await refreshAll();
+
+}catch(error){
+alert("Erreur : "+error.message);
+}
 }
 
 // CARTES DE FIDELITE
 async function loadLoyaltyCards(){
-  const container = document.getElementById("loyaltyCards");
-  const message = document.getElementById("loyaltyMessage");
+const container=document.getElementById("loyaltyCards");
+const message=document.getElementById("loyaltyMessage");
 
-  container.innerHTML = "";
-  message.textContent = "Chargement...";
+container.innerHTML="";
+message.textContent="Chargement...";
 
-  const {data,error} = await supabaseClient
-    .from("loyalty_cards")
-    .select("*")
-    .order("updated_at",{ascending:false});
+try{
+const {data,error}=await supabaseClient
+.from("loyalty_cards")
+.select("*")
+.order("updated_at",{ascending:false});
 
-  if(error){
-    message.textContent = "Erreur : " + error.message;
-    return;
-  }
+if(error)throw error;
 
-  if(!data || data.length === 0){
-    message.textContent = "Aucune carte de fidélité pour le moment.";
-    return;
-  }
-
-  message.textContent = data.length + " carte(s) de fidélité";
-
-  data.forEach(item => {
-    const card = document.createElement("div");
-    card.className = "loyalty";
-
-    const name = document.createElement("h3");
-    name.textContent = item.client_name || item.customer_name || "Client";
-
-    const phone = document.createElement("p");
-    phone.textContent = "Téléphone : " + (item.phone || "Non renseigné");
-
-    const count = Number(item.completed_cuts) || 0;
-    const free = Number(item.free_cuts_available) || 0;
-
-    const progress = document.createElement("p");
-    progress.textContent = "Progression : " + count + " / 10 coupes";
-
-    const grid = document.createElement("div");
-    grid.className = "stamp-grid";
-
-    for(let i=1;i<=10;i++){
-      const stamp = document.createElement("div");
-      stamp.className = "stamp" + (i <= count ? " filled" : "");
-
-      const symbol = document.createElement("span");
-      symbol.textContent = i <= count ? "✂️" : "○";
-
-      const number = document.createElement("small");
-      number.textContent = i + "/10";
-
-      stamp.append(symbol,number);
-      grid.appendChild(stamp);
-    }
-
-    const reward = document.createElement("p");
-    reward.className = "gold";
-    reward.textContent = "🎁 Coupes offertes disponibles : " + free;
-
-    card.append(name,phone,progress,grid,reward);
-    container.appendChild(card);
-  });
+if(!data||data.length===0){
+message.textContent="Aucune carte de fidélité pour le moment.";
+return;
 }
 
-// VERIFICATION DE LA SESSION
+message.textContent=data.length+" carte(s) de fidélité";
+
+data.forEach(item=>{
+const card=document.createElement("div");
+card.className="loyalty";
+
+const name=document.createElement("h3");
+name.textContent=item.client_name||item.customer_name||"Client";
+
+const phone=document.createElement("p");
+phone.textContent="Téléphone : "+(item.phone||"Non renseigné");
+
+const count=Number(item.completed_cuts)||0;
+const free=Number(item.free_cuts_available)||0;
+
+const progress=document.createElement("p");
+progress.textContent="Progression : "+count+" / 10 coupes";
+
+const grid=document.createElement("div");
+grid.className="stamp-grid";
+
+for(let i=1;i<=10;i++){
+const stamp=document.createElement("div");
+stamp.className="stamp"+(i<=count?" filled":"");
+
+const symbol=document.createElement("span");
+symbol.textContent=i<=count?"✂️":"○";
+
+const number=document.createElement("small");
+number.textContent=i+"/10";
+
+stamp.append(symbol,number);
+grid.appendChild(stamp);
+}
+
+const reward=document.createElement("p");
+reward.className="gold";
+reward.textContent="🎁 Coupes offertes disponibles : "+free;
+
+card.append(name,phone,progress,grid,reward);
+container.appendChild(card);
+});
+
+}catch(error){
+message.textContent="Erreur : "+error.message;
+}
+}
+
+// VERIFICATION DE SESSION
 async function checkSession(){
-  try{
-    const {data,error} = await supabaseClient.auth.getSession();
+if(!supabaseClient)return;
 
-    if(error) throw error;
-    if(!data.session) return;
+try{
+const {data,error}=await supabaseClient.auth.getSession();
+if(error)throw error;
+if(!data.session)return;
 
-    const user = data.session.user;
+await startAdminSession(data.session.user);
 
-    const {data:admin,error:adminError} = await supabaseClient
-      .from("admins")
-      .select("user_id")
-      .eq("user_id",user.id)
-      .maybeSingle();
-
-    if(adminError) throw adminError;
-
-    if(admin){
-      showDashboard(user.email);
-      await refreshAll();
-    }else{
-      await supabaseClient.auth.signOut();
-    }
-
-  }catch(error){
-    loginMessage.style.color = "#ff7777";
-    loginMessage.textContent = "Erreur de session : " + error.message;
-  }
+}catch(error){
+setLoginMessage("Erreur de session : "+error.message,"#ff7777");
 }
+}
+
+// INITIALISATION
+window.addEventListener("load",function(){
+if(!window.supabase||!window.supabase.createClient){
+setLoginMessage("Impossible de charger le service de connexion. Vérifie Internet puis actualise.","#ff7777");
+return;
+}
+
+supabaseClient=window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
 
 checkSession();
+});
 </script>
 
 </body>
