@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101010">
 <title>Administration - LeMyrthe</title>
 
 <style>
@@ -15,7 +16,7 @@ main{max-width:650px;margin:25px auto;padding:15px}
 .card{background:#1b1b1b;border:1px solid #806b3c;border-radius:10px;padding:20px;margin-bottom:18px}
 input{width:100%;padding:14px;margin:8px 0;border:1px solid #806b3c;border-radius:6px;background:#111;color:white;font-size:16px}
 button{padding:12px;border:0;border-radius:6px;background:#d6b45b;color:#111;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 #dashboard{display:none}
 .reservation,.loyalty{border:1px solid #806b3c;padding:15px;margin:12px 0;border-radius:8px;overflow-wrap:anywhere}
 .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -25,6 +26,7 @@ button:disabled{opacity:.5}
 .complete{background:#d6b45b;color:#111}
 .muted{color:#aaa}
 .gold{color:#d6b45b}
+.message{text-align:center;line-height:1.5;overflow-wrap:anywhere}
 .stamp-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0}
 .stamp{aspect-ratio:1;border:1px solid #806b3c;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#aaa;background:#111;font-size:12px;font-weight:bold}
 .stamp.filled{background:linear-gradient(145deg,#f3d77e,#b58a32);color:#111;border-color:#f3d77e}
@@ -33,6 +35,7 @@ button:disabled{opacity:.5}
 </head>
 
 <body>
+
 <header>
 <h1>LEMYRTHE</h1>
 <p>ESPACE ADMINISTRATION</p>
@@ -42,9 +45,17 @@ button:disabled{opacity:.5}
 
 <div class="card" id="login">
 <h2>Connexion administrateur</h2>
-<input type="email" id="email" placeholder="Adresse e-mail">
-<input type="password" id="password" placeholder="Mot de passe">
-<button id="loginButton" onclick="loginAdmin()">SE CONNECTER</button>
+
+<form id="loginForm">
+<input type="email" id="email" placeholder="Adresse e-mail" autocomplete="username" required>
+<input type="password" id="password" placeholder="Mot de passe" autocomplete="current-password" required>
+
+<button type="submit" id="loginButton" style="width:100%">
+SE CONNECTER
+</button>
+
+<p id="loginMessage" class="message" role="status"></p>
+</form>
 </div>
 
 <div id="dashboard">
@@ -84,27 +95,34 @@ const supabaseClient = window.supabase.createClient(
 );
 
 // CONNEXION ADMIN
-async function loginAdmin(){
-  const button = document.getElementById("loginButton");
-  const message = document.getElementById("loginMessage");
+const loginForm = document.getElementById("loginForm");
+const loginButton = document.getElementById("loginButton");
+const loginMessage = document.getElementById("loginMessage");
 
-  button.disabled = true;
-  message.textContent = "Connexion en cours...";
+loginForm.addEventListener("submit", async function(e){
+  e.preventDefault();
+
+  if(loginButton.disabled) return;
+
+  loginButton.disabled = true;
+  loginButton.textContent = "CONNEXION EN COURS...";
+  loginMessage.style.color = "#d6b45b";
+  loginMessage.textContent = "Vérification de tes identifiants...";
 
   try{
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
 
-    if(!email || !password){
-      throw new Error("Entre ton adresse e-mail et ton mot de passe.");
-    }
-
     const {data,error} = await supabaseClient.auth.signInWithPassword({
-      email:email,
-      password:password
+      email: email,
+      password: password
     });
 
     if(error) throw error;
+
+    if(!data.user){
+      throw new Error("Utilisateur introuvable.");
+    }
 
     const {data:admin,error:adminError} = await supabaseClient
       .from("admins")
@@ -119,15 +137,19 @@ async function loginAdmin(){
       throw new Error("Ce compte n'est pas administrateur.");
     }
 
+    loginMessage.textContent = "Connexion réussie !";
     showDashboard(data.user.email);
     await refreshAll();
 
   }catch(error){
-    message.textContent = "Erreur : " + error.message;
+    loginMessage.style.color = "#ff7777";
+    loginMessage.textContent = "Erreur : " + error.message;
+
   }finally{
-    button.disabled = false;
+    loginButton.disabled = false;
+    loginButton.textContent = "SE CONNECTER";
   }
-}
+});
 
 function showDashboard(email){
   document.getElementById("login").style.display = "none";
@@ -136,7 +158,13 @@ function showDashboard(email){
 }
 
 async function logoutAdmin(){
-  await supabaseClient.auth.signOut();
+  const {error} = await supabaseClient.auth.signOut();
+
+  if(error){
+    alert("Erreur : " + error.message);
+    return;
+  }
+
   location.reload();
 }
 
@@ -177,7 +205,7 @@ async function loadReservations(){
     const details = document.createElement("div");
     details.style.whiteSpace = "pre-line";
     details.textContent =
-      "Client : " + item.client_name +
+      "Client : " + (item.client_name || "Non renseigné") +
       "\nTéléphone : " + item.phone +
       "\nPrestation : " + item.service +
       "\nDate : " + item.appointment_date +
@@ -276,7 +304,7 @@ async function loadLoyaltyCards(){
     name.textContent = item.client_name || item.customer_name || "Client";
 
     const phone = document.createElement("p");
-    phone.textContent = "Téléphone : " + item.phone;
+    phone.textContent = "Téléphone : " + (item.phone || "Non renseigné");
 
     const count = Number(item.completed_cuts) || 0;
     const free = Number(item.free_cuts_available) || 0;
@@ -311,29 +339,37 @@ async function loadLoyaltyCards(){
 }
 
 // VERIFICATION DE LA SESSION
-supabaseClient.auth.getSession().then(async ({data,error}) => {
-  if(error || !data.session) return;
+async function checkSession(){
+  try{
+    const {data,error} = await supabaseClient.auth.getSession();
 
-  const user = data.session.user;
+    if(error) throw error;
+    if(!data.session) return;
 
-  const {data:admin,error:adminError} = await supabaseClient
-    .from("admins")
-    .select("user_id")
-    .eq("user_id",user.id)
-    .maybeSingle();
+    const user = data.session.user;
 
-  if(adminError){
-    alert("Erreur de vérification : " + adminError.message);
-    return;
+    const {data:admin,error:adminError} = await supabaseClient
+      .from("admins")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(adminError) throw adminError;
+
+    if(admin){
+      showDashboard(user.email);
+      await refreshAll();
+    }else{
+      await supabaseClient.auth.signOut();
+    }
+
+  }catch(error){
+    loginMessage.style.color = "#ff7777";
+    loginMessage.textContent = "Erreur de session : " + error.message;
   }
+}
 
-  if(admin){
-    showDashboard(user.email);
-    await refreshAll();
-  }else{
-    await supabaseClient.auth.signOut();
-  }
-});
+checkSession();
 </script>
 
 </body>
